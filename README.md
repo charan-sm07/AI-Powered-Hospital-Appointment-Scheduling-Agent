@@ -1,173 +1,60 @@
-# MediSlot AI — Hospital Appointment Scheduling Agent
+# MediSlot AI
 
-MediSlot AI is a clinical appointment scheduling assistant designed with a multi-layered verification architecture:
-**Security Scorer (Layer 1) → NLP Slot Extraction (Layer 2) → RAG Policy Retrieval (Layer 3) → Decision Engine (Layer 4)**.
+A conversational hospital appointment **scheduling demo**. Patients describe the appointment they want, the assistant asks for missing details, and the scheduling engine checks the request against doctor availability and hospital policy.
 
-The system features a **Calm Clinical** frontend design crafted to feel clean, trustworthy, and precise.
+**[Booking conversation](./routes/chat.js)** · [Scheduling rules](./services/decision/engine.js) · [Hospital policy](./knowledge/hospital_policy.md)
 
----
+![MediSlot AI landing page](./assets/landing-page.png)
 
-## 🏗️ System Architecture
+## From request to appointment
 
-The following Mermaid diagram outlines the request pipeline flow for scheduling requests:
+| Stage | What happens |
+| --- | --- |
+| Collect | The chat extracts booking details and prompts for missing information. |
+| Confirm | The patient reviews the details before the request reaches the decision engine. |
+| Schedule | The engine considers doctor availability and relevant policy passages to confirm a slot, suggest an alternative or waitlist the request. |
+| Manage | The admin interface lets staff review appointments and manage availability. |
 
-```mermaid
-graph TD
-    User([User Input]) --> L1{Layer 1: Security Scorer}
-    L1 -- Unsafe (Suspicion >= 0.55) --> Quarantine[Save SecurityEvent & Freeze Session]
-    L1 -- Safe --> L2[Layer 2: NLP Slot Extractor]
-    
-    L2 -- Slots Incomplete --> PromptUser[Clarify / Prompt next Slot]
-    L2 -- Slots Complete --> Confirm{User Confirms Details?}
-    
-    Confirm -- Yes --> L3[Layer 3: RAG Policy Retrieval]
-    Confirm -- No --> Reset[Clear Slots & Restart]
-    
-    L3 --> EmbedQuery[Embed Query via Xenova Transformers]
-    EmbedQuery --> Cosine[Cosine Similarity vs PolicyChunks]
-    Cosine --> L4[Layer 4: Decision Engine]
-    
-    L4 --> BlendedEval[Context Blending: Patient + Request + Doctors + Policy]
-    BlendedEval --> GuardCheck{Plain JS Guard Checks Slot Availability?}
-    
-    GuardCheck -- Validated --> FinalVerdict[Output Verdict: Confirmed / Alternative / Waitlisted]
-    GuardCheck -- Slot Booked/Absent --> Override[Override to Alternative Suggestion]
+<details>
+<summary>See the booking chat in light and dark mode</summary>
+
+![Booking chat in light mode](./assets/chatbot-light.png)
+
+![Booking chat in dark mode](./assets/chatbot-dark.png)
+
+</details>
+
+## Run the demo locally
+
+Use Node.js 20+, npm and a running MongoDB instance. From the repository root:
+
+```sh
+npm ci
+cp .env.example .env
 ```
 
----
+On Windows Command Prompt, use `copy .env.example .env`. Set `MONGO_URI` to a **dedicated demo database**. The seed script clears the doctor and patient collections before inserting sample records.
 
-## ⚙️ Environment Configurations
-
-Create a `.env` file in the root directory (based on `.env.example`):
-
-| Variable | Description | Default |
-|---|---|---|
-| `PORT` | Node.js web server port | `3001` |
-| `MONGO_URI` | Connection string for MongoDB | `mongodb://127.0.0.1:27017/medislot-ai` |
-| `GROQ_API_KEY` | Groq API credential key (for LLaMA 3.3) | `(Optional Fallback heuristic will run if empty)` |
-| `SUSPICION_THRESHOLD` | Threshold to quarantine input (0 to 1) | `0.55` |
-| `RAG_TOP_K` | Number of policy chunks retrieved | `3` |
-
----
-
-## 🚀 Setup & Execution
-
-### 1. Cloud Deployment
-
-#### Option A: Deploy to Render
-You can deploy this project to Render in one click using the button below:
-
-[![Deploy to Render](https://render.com/images/deploy-to-render.svg)](https://render.com/deploy?repo=https://github.com/charan-sm07/AI-Powered-Hospital-Appointment-Scheduling-Agent)
-
-*Note: You will need to provide your MongoDB Atlas Connection URI and Groq API Key (optional) during setup.*
-
-#### Option B: Deploy to Railway
-You can deploy this project to Railway in one click using the button below:
-
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template?template=https://github.com/charan-sm07/AI-Powered-Hospital-Appointment-Scheduling-Agent)
-
-*Note: Railway will automatically spin up the Node.js application using the root Dockerfile. You can also provision a MongoDB database directly in the same Railway project.*
-
-### 2. Local Setup
-Ensure you have Node.js (v18+) and MongoDB installed and running locally.
-
-#### A. Install Dependencies
-```bash
-npm install
-```
-
-#### B. Database Seeding
-Inserts 6 mock doctors (with unbooked weekly slots) and 5 patients into MongoDB:
-```bash
+```sh
 node scripts/seed.js
-```
-
-#### C. Ingest Hospital Policy
-Chunks and indexes the hospital policies (`knowledge/hospital_policy.md`) using local MiniLM-L6 embeddings:
-```bash
 node scripts/run-ingest.js
+npm start
 ```
 
-#### D. Start the Application
-Run the local development server (with watch-mode enabled):
-```bash
-npm run dev
-```
+Open **http://localhost:3000**. Visit `/chatbot.html` for the booking conversation or `/admin.html` for the admin interface. The policy ingestion step may download the embedding model on first use. The server provisions a default development administrator on a fresh database. Use synthetic patient data for this demo.
 
-Open your browser and navigate to:
-* Scheduler Interface: `http://localhost:3001`
-* Admin Dashboard: `http://localhost:3001/admin.html`
+## Configuration
 
-### 3. Docker Containerization (AWS / Azure Ready)
-This project is fully containerized using Docker. You can launch the entire system (Node.js server + MongoDB database) locally or deploy it to AWS (Elastic Beanstalk/ECS) or Azure (App Services/Container Instances) using a single command:
+| Setting | Purpose |
+| --- | --- |
+| `MONGO_URI` | MongoDB connection. Defaults to the local `medislot-ai` database. |
+| `PORT` | HTTP port, default `3000`. |
+| `GROQ_API_KEY` | Optional model access. The application includes heuristic fallback logic. |
+| `RAG_TOP_K` | Number of policy passages to retrieve, default `3`. |
+| `SUSPICION_THRESHOLD` | Input screening threshold, default `0.55`. |
 
-#### A. Launch using Docker Compose
-```bash
-docker-compose up --build
-```
-This command will:
-1. Spin up a secure MongoDB container.
-2. Build the Node.js application image.
-3. Link the two services together and expose the application on `http://localhost:3001`.
+## Explore the source
 
-#### B. Seed & Ingest in Docker Container
-To seed database doctors and run policy ingest inside the running container:
-```bash
-# Seed the database
-docker exec -it medislot-web node scripts/seed.js
+[Public pages](./public/) · [Conversation routes](./routes/) · [Language processing](./services/nlp/) · [Policy retrieval](./services/rag/) · [Database models](./models/) · [Test and setup scripts](./scripts/)
 
-# Ingest policy documents
-docker exec -it medislot-web node scripts/run-ingest.js
-```
-
----
-
-## 🧪 Testing Layer Components
-
-You can run isolated terminal validation tests for each individual layer:
-
-```bash
-# Test Layer 1 Security Checks & Rate Limiting:
-node scripts/test-scorer.js
-
-# Test Layer 2 NLP Slot Extraction:
-node scripts/test-extractor.js
-
-# Test Layer 3 RAG Vector retrieval:
-node scripts/test-retriever.js
-
-# Test Layer 4 Decision Engine scheduler logic:
-node scripts/test-engine.js
-```
-
----
-
-## 🎨 Design System: "Calm Clinical"
-
-MediSlot AI rejects generic chatbot bubbles and gradients in favor of a clean clinical user experience:
-* **Color Palette**:
-  - Soft background (`#F6F8F9`) and pure surfaces (`#FFFFFF`).
-  - Deep Teal (`#0E6E63`) primary accents to inspire trust and safety.
-  - Soft Teal (`#DCEEEA`) message backgrounds to soothe readability.
-  - Warn Coral (`#E8734B`) for confirmation alerts and waitlisted items.
-* **Typography**:
-  - **Sora** for headlines (clean, geometric structure).
-  - **Inter** for readable chat dialogue body text.
-  - **IBM Plex Mono** for slot ticket parameters (looks like printed slips).
-* **EKG Heartbeat Line**: Loop-drawn SVG heartbeat trace indicates thinking states.
-
----
-
-## 📷 Screenshots
-
-Here are some previews of the portal interface and security triage system:
-
-### 1. Landing Page (Dark Mode Alert Banner & Wait-Times)
-![Landing Page](./assets/landing-page.png)
-
-### 2. Chatbot Interface & Safety Warning (Dark Mode)
-![Chatbot Dark Mode](./assets/chatbot-dark.png)
-
-### 3. Chatbot Interface & Safety Warning (Light Mode)
-![Chatbot Light Mode](./assets/chatbot-light.png)
-
+Built with JavaScript, Node.js, Express and MongoDB.
