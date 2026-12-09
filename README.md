@@ -1,5 +1,29 @@
 # MediSlot AI
 
+[Open the new appointment desk](https://medislot-appointment-desk-charan.realgerbil16.chatgpt.site)
+
+## Appointment desk update
+
+The new booking desk is a standalone demo that uses the six fictional specialists and clinic hours from the original scheduler. Select a department, choose a dated appointment and save the private code shown on confirmation. **My booking** lets you look up a reservation or cancel it. The desk does not request a patient name, phone number or symptoms.
+
+- A responsive clinic timetable shows the next opening and four weeks of available appointments in India Standard Time.
+- The hosted SQL database persists reservations. A unique constraint on doctor, date and time prevents two patients claiming the same slot. Cancelling immediately releases it.
+- Booking codes are generated at random. The database stores their SHA-256 digests. Anyone holding the original code can manage that booking.
+- The appointment desk has its own reservation database. Its timetable is independent of the original MongoDB chatbot and staff dashboard documented below. These are fictional appointments.
+
+### Source and verification
+
+The deployed Worker is in `appointment-desk.mjs`. Its D1 database uses the `DB` binding and the schema in `appointment-desk.sql`. The deployment serves the page and booking API together. To run the database regression checks from the repository root with Node.js 24:
+
+```sh
+node appointment-desk.test.mjs
+```
+
+The checks cover six specialists, competing reservations, invalid dates, booking-code lookup, cancellation and slot reuse.
+
+## Original scheduling assistant
+
+
 A conversational hospital appointment **scheduling demo**. Patients describe the appointment they want, the assistant asks for missing details, and the scheduling engine checks the request against doctor availability and hospital policy.
 
 **[Booking conversation](./routes/chat.js)** · [Scheduling rules](./services/decision/engine.js) · [Hospital policy](./knowledge/hospital_policy.md)

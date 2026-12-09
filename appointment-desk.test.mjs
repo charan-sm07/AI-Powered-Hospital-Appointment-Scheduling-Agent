@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import worker from './appointment-desk.mjs';
+const db=new DatabaseSync(':memory:');
+db.exec(readFileSync('appointment-desk.sql','utf8'));
+const DB={prepare(sql){const stmt=db.prepare(sql);return {bind(...v){return{all:()=>({results:stmt.all(...v)}),first:()=>stmt.get(...v),run:()=>({meta:stmt.run(...v)})}}}}};
+async function call(path,data){const r=await worker.fetch(new Request('https://desk.test/api/'+path,data?{method:'POST',body:JSON.stringify(data)}:{}),{DB});return [r.status,await r.json()]}
+const [status,docs]=await call('schedule');assert.equal(status,200);assert.equal(docs.length,6);
+const d=docs[0],s=d.slots[0],input={doctor:d.id,...s};
+const results=await Promise.all([call('book',input),call('book',input)]);assert.deepEqual(results.map(v=>v[0]).sort(),[201,409]);
+const {key}=results.find(v=>v[0]===201)[1];
+assert.deepEqual((await call('find',{key}))[1],input);
+assert.equal((await call('book',{...input,day:'2000-01-01'}))[0],400);
+assert.equal((await call('find',{key:crypto.randomUUID()}))[0],404);
+assert.equal((await call('schedule'))[1][0].slots.some(v=>v.day===s.day&&v.time===s.time),false);
+assert.equal((await call('cancel',{key}))[0],200);
+assert.equal((await call('find',{key}))[0],404);
+assert.equal((await call('book',input))[0],201);
+console.log('Passed roster, competing bookings, lookup, invalid dates, private code, cancellation and slot reuse.');
