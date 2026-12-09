@@ -4,12 +4,18 @@
 
 ## Appointment desk update
 
-The new booking desk is a standalone demo that uses the six fictional specialists and clinic hours from the original scheduler. Select a department, choose a dated appointment and save the private code shown on confirmation. **My booking** lets you look up a reservation or cancel it. The desk does not request a patient name, phone number or symptoms.
+The new booking desk is a standalone demo that uses the six fictional specialists and clinic hours from the original scheduler. Ask the booking assistant for a specialist and a preferred time, choose a suggestion and confirm in chat. You can also browse the timetable manually. **My booking** lets you look up a reservation or cancel it. The desk does not request a patient name, phone number or symptoms.
 
 - A responsive clinic timetable shows the next opening and four weeks of available appointments in India Standard Time.
 - The hosted SQL database persists reservations. A unique constraint on doctor, date and time prevents two patients claiming the same slot. Cancelling immediately releases it.
 - Booking codes are generated at random. The database stores their SHA-256 digests. Anyone holding the original code can manage that booking.
 - The appointment desk has its own reservation database. Its timetable is independent of the original MongoDB chatbot and staff dashboard documented below. These are fictional appointments.
+
+### Conversational booking
+
+Try **“Book a skin specialist on Thursday afternoon”**, select **1** and reply **“confirm”**. The assistant returns the private code from the same reservation database used by the timetable. It can also ask which department you mean, look up a doctor by surname, and refine a search by weekday, date (YYYY-MM-DD), today, tomorrow, morning, afternoon or exact time. Say **“start over”** to clear the conversation.
+
+The assistant uses a local nearest-neighbour character n-gram classifier trained on specialty names and common booking phrases. It runs in the browser without an external model service or API key. Suggested appointments come from the scheduling API. Confirmation rechecks the slot before writing the reservation.
 
 ### Source and verification
 
