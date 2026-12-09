@@ -1,22 +1,13 @@
 {
-  "version": 2,
-  "cleanUrls": true,
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "node --version",
+  "buildCommand": "node build-vercel.mjs",
+  "outputDirectory": "dist",
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://hospital-appointment-scheduler-7l7n.onrender.com/api/:path*"
-    },
-    {
-      "source": "/admin",
-      "destination": "https://hospital-appointment-scheduler-7l7n.onrender.com/admin.html"
-    },
-    {
-      "source": "/admin.html",
-      "destination": "https://hospital-appointment-scheduler-7l7n.onrender.com/admin.html"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/public/$1"
+      "destination": "https://medislot-appointment-desk-charan.realgerbil16.chatgpt.site/api/:path*"
     }
   ]
 }

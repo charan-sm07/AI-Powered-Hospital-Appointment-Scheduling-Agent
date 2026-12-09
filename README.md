@@ -1,6 +1,6 @@
 # MediSlot AI
 
-[Open the new appointment desk](https://medislot-appointment-desk-charan.realgerbil16.chatgpt.site)
+[Book a demo appointment on Vercel](https://medislot-ai-charan.vercel.app)
 
 ## Appointment desk update
 
@@ -27,7 +27,7 @@ The Google Identity Services integration becomes visible when the deployment has
 
 ### Source and verification
 
-The deployed Worker is in `appointment-desk.mjs`. Its D1 database uses the `DB` binding and the schemas in `appointment-desk.sql` and `appointment-accounts.sql` (apply in that order). The deployment serves the page and booking API together. To run the database regression checks from the repository root with Node.js 24:
+The deployed Worker is in `appointment-desk.mjs`. Its D1 database uses the `DB` binding and the schemas in `appointment-desk.sql` and `appointment-accounts.sql` (apply in that order). Vercel builds the patient-facing homepage directly from the Worker with `node build-vercel.mjs`. Booking and account requests use the same-origin `/api` routes. To run the database regression checks from the repository root with Node.js 24:
 
 ```sh
 node appointment-desk.test.mjs
