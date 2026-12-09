@@ -17,12 +17,21 @@ Try **“Book a skin specialist on Thursday afternoon”**, select **1** and rep
 
 The assistant uses a local nearest-neighbour character n-gram classifier trained on specialty names and common booking phrases. It runs in the browser without an external model service or API key. Suggested appointments come from the scheduling API. Confirmation rechecks the slot before writing the reservation.
 
+### Patient accounts and recovery
+
+Choose **Sign in → Create account** to register a username and password. Save the one-time recovery code. Under **Forgot password?**, use the username and recovery code to set a new password. Resetting replaces the code and signs out earlier sessions. Recovery uses the saved code, without email delivery. Google accounts use Google’s own recovery flow.
+
+**My account** lists reservations made while signed in, including AI-assisted bookings. Guest reservations remain manageable by their private booking code.
+
+The Google Identity Services integration becomes visible when the deployment has a web OAuth client ID in `GOOGLE_CLIENT_ID`. Register the deployed HTTPS origin as an authorized JavaScript origin. The backend verifies the signed credential, audience, issuer, expiry and nonce before creating a session. Google and username accounts are separate.
+
 ### Source and verification
 
-The deployed Worker is in `appointment-desk.mjs`. Its D1 database uses the `DB` binding and the schema in `appointment-desk.sql`. The deployment serves the page and booking API together. To run the database regression checks from the repository root with Node.js 24:
+The deployed Worker is in `appointment-desk.mjs`. Its D1 database uses the `DB` binding and the schemas in `appointment-desk.sql` and `appointment-accounts.sql` (apply in that order). The deployment serves the page and booking API together. To run the database regression checks from the repository root with Node.js 24:
 
 ```sh
 node appointment-desk.test.mjs
+node appointment-accounts.test.mjs
 ```
 
 The checks cover six specialists, competing reservations, invalid dates, booking-code lookup, cancellation and slot reuse.

@@ -3,7 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import worker from './appointment-desk.mjs';
 const db=new DatabaseSync(':memory:');
-db.exec(readFileSync('appointment-desk.sql','utf8'));
+db.exec(readFileSync('appointment-desk.sql','utf8')); db.exec(readFileSync('appointment-accounts.sql','utf8'));
 const DB={prepare(sql){const stmt=db.prepare(sql);return {bind(...v){return{all:()=>({results:stmt.all(...v)}),first:()=>stmt.get(...v),run:()=>({meta:stmt.run(...v)})}}}}};
 async function call(path,data){const r=await worker.fetch(new Request('https://desk.test/api/'+path,data?{method:'POST',body:JSON.stringify(data)}:{}),{DB});return [r.status,await r.json()]}
 const [status,docs]=await call('schedule');assert.equal(status,200);assert.equal(docs.length,6);

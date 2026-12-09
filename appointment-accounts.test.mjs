@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import worker from './appointment-desk.mjs';
+const db=new DatabaseSync(':memory:');
+for(const f of ['appointment-desk','appointment-accounts'])db.exec(readFileSync(f+'.sql','utf8'));
+const DB={prepare(q){const s=db.prepare(q);return{bind(...v){return{first:()=>s.get(...v),run:()=>({meta:s.run(...v)}),all:()=>({results:s.all(...v)})}}}}};
+const origin='https://clinic.test',person={handle:'demo.user',password:'sample demo password'};
+async function call(path,body,cookie='',site=origin){const response=await worker.fetch(new Request(origin+'/api/'+path,{method:body?'POST':'GET',headers:{origin:site,cookie,'content-type':'application/json'},body:body?JSON.stringify(body):undefined}),{DB});return{status:response.status,data:await response.json(),cookie:(response.headers.get('set-cookie')||'').split(';')[0]}}
+const first=await call('account/signup',person);assert.ok(first.data.recovery);assert.ok(first.cookie);
+assert.equal((await call('account/signup',person)).status,409);
+assert.equal((await call('account/login',{...person,password:'incorrect password'})).status,401);
+assert.equal((await call('account/logout',{},first.cookie,'https://other.test')).status,403);
+const login=await call('account/login',person);assert.equal(login.status,200);
+const d=(await call('schedule')).data[0],s=d.slots[0];assert.equal((await call('book',{...s,doctor:d.id},login.cookie)).status,201);
+assert.equal((await call('account/me',null,first.cookie)).data.visits.length,1);
+assert.equal((await call('account/me')).data.visits.length,0);
+const reset={...person,password:'different demo password',recovery:first.data.recovery};
+assert.equal((await call('account/reset',{...reset,recovery:crypto.randomUUID()})).status,401);
+const changed=await call('account/reset',reset);assert.ok(changed.data.recovery);
+assert.equal((await call('account/reset',reset)).status,401);
+assert.equal((await call('account/me',null,login.cookie)).data.handle,null);
+assert.equal((await call('account/login',person)).status,401);
+assert.equal((await call('account/me',null,changed.cookie)).data.visits.length,1);
+assert.equal((await call('account/logout',{},changed.cookie)).status,200);
+assert.equal((await call('account/me',null,changed.cookie)).data.handle,null);
+assert.equal((await call('account/google/start',{})).status,503);
+console.log('Passed account creation, login, booking ownership, reset, session revocation, logout and missing Google configuration.');
